@@ -38,6 +38,8 @@ class DataAggregator:
                 agg_exprs.append(F.min(col).alias(col))
             elif func == "max":
                 agg_exprs.append(F.max(col).alias(col))
+            else:
+                raise ValueError(f"Unsupported aggregation: {func}")
 
         return df.groupBy(*group_by).agg(*agg_exprs)
 

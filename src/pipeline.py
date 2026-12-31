@@ -127,8 +127,9 @@ class DataPipeline:
             path: Output path.
             mode: Write mode.
         """
-        if self.dataframe:
-            self.dataframe.write.parquet(path, mode=mode)
+        if self.dataframe is None:
+            raise ValueError("No data loaded.")
+        self.dataframe.write.parquet(path, mode=mode)
 
     def save_csv(self, path: str, mode: str = "overwrite", header: bool = True) -> None:
         """Save DataFrame as CSV.
@@ -138,8 +139,9 @@ class DataPipeline:
             mode: Write mode.
             header: Include header.
         """
-        if self.dataframe:
-            self.dataframe.write.csv(path, mode=mode, header=header)
+        if self.dataframe is None:
+            raise ValueError("No data loaded.")
+        self.dataframe.write.csv(path, mode=mode, header=header)
 
     def save_json(self, path: str, mode: str = "overwrite") -> None:
         """Save DataFrame as JSON.
@@ -148,8 +150,9 @@ class DataPipeline:
             path: Output path.
             mode: Write mode.
         """
-        if self.dataframe:
-            self.dataframe.write.json(path, mode=mode)
+        if self.dataframe is None:
+            raise ValueError("No data loaded.")
+        self.dataframe.write.json(path, mode=mode)
 
     def execute_sql(self, query: str, view_name: str = "temp_view") -> DataFrame:
         """Execute SQL query on DataFrame.
@@ -182,5 +185,7 @@ def create_pipeline(
     Returns:
         DataPipeline instance.
     """
-    pipeline = DataPipeline(app_name=app_name)
-    return pipeline
+    config = config or {}
+    return DataPipeline(
+        app_name=app_name, spark_master=config.get("spark_master", "local[*]")
+    )
