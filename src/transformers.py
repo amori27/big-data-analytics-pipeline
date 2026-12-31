@@ -116,8 +116,8 @@ class DataTransformer:
         std_val = stats["stddev"]
 
         if std_val and std_val > 0:
-            df = df.withColumn(col_name, (F.col(column) - mean_val) / std_val)
-        return df
+            return df.withColumn(col_name, (F.col(column) - mean_val) / std_val)
+        return df.withColumn(col_name, F.lit(0.0))
 
     @staticmethod
     def bucket_column(
@@ -137,21 +137,19 @@ class DataTransformer:
         return df.withColumn(new_column, F.floor(F.col(column) * num_buckets))
 
     @staticmethod
-    def parse_json_column(
-        df: DataFrame, column: str, schema: Any | None = None
-    ) -> DataFrame:
+    def parse_json_column(df: DataFrame, column: str, schema: Any) -> DataFrame:
         """Parse JSON string column.
 
         Args:
             df: Input DataFrame.
             column: JSON column name.
-            schema: Optional schema.
+            schema: Spark schema (StructType or DDL string).
 
         Returns:
             DataFrame with parsed JSON.
         """
         return (
-            df.withColumn("parsed", F.from_json(F.col(column), schema or "string"))
+            df.withColumn("parsed", F.from_json(F.col(column), schema))
             .withColumn(column, F.col("parsed"))
             .drop("parsed")
         )
@@ -183,5 +181,7 @@ def apply_transformation_pipeline(
             df = transformer.filter_rows(df, **params)
         elif transform_type == "add_derived":
             df = transformer.add_derived_column(df, **params)
+        else:
+            raise ValueError(f"Unknown transformation: {transform_type}")
 
     return df
